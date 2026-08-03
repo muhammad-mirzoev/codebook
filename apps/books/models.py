@@ -27,7 +27,7 @@ class Category(models.Model):
         super().save(*args, **kwargs)
 
     def get_absolute_url(self):
-        return reverse("category", kwargs={"slug": self.slug})
+        return reverse("books:category", kwargs={"slug": self.slug})
 
 
 class Author(models.Model):
@@ -141,7 +141,7 @@ class Book(models.Model):
         super().save(*args, **kwargs)
 
     def get_absolute_url(self):
-        return reverse("book_detail", kwargs={"slug": self.slug})
+        return reverse("books:book_detail", kwargs={"slug": self.slug})
 
     def get_cover(self):
         if self.cover:
