@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}CodeBook — Книги по программированию{% endblock %}</title>
+  <title>{% block title %}CodeBook{% endblock %}</title>
   <meta name="description" content="{% block meta_description %}CodeBook — лучшая библиотека книг по программированию{% endblock %}">
 
   <!-- Fonts -->
@@ -12,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
 
   <!-- Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -24,10 +25,9 @@
   ============================================================ -->
   <nav class="navbar">
     <div class="navbar__inner">
-
       <!-- Logo -->
       <a href="{% url 'books:home' %}" class="navbar__logo">
-        <div class="navbar__logo-icon">📚</div>
+        <img src="{% static 'img/favicon.png' %}" alt="CodeBook" class="navbar__logo-icon">
         Code<span>Book</span>
       </a>
 
@@ -219,7 +219,7 @@
     <div class="footer__inner">
       <div class="footer__brand">
         <div class="footer__brand-logo">
-          <div class="footer__brand-logo-icon">📚</div>
+          <img src="{% static 'img/favicon.png' %}" alt="CodeBook" class="navbar__logo-icon">
           CodeBook
         </div>
         <p class="footer__desc">Сайт книг по программированию. Учись, читай, программируй.</p>
@@ -255,7 +255,7 @@
       </div>
     </div>
     <div class="footer__bottom">
-      <span class="footer__copy">© 2025 CodeBook</span>
+      <span class="footer__copy">© 2026 CodeBook</span>
       <div class="footer__socials">
         <a href="#" class="footer__social-btn" title="GitHub"><i class="fa-brands fa-github"></i></a>
         <a href="#" class="footer__social-btn" title="Telegram"><i class="fa-brands fa-telegram"></i></a>
