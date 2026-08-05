@@ -1,0 +1,784 @@
+{% extends 'base.html' %}
+
+{% block title %}Моя полка - CodeBook{% endblock %}
+{% block nav_shelf %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+  .shelf-page {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* ============================================================
+     HEADER
+  ============================================================ */
+  .shelf-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 36px;
+    flex-wrap: wrap;
+  }
+
+  .shelf-header__left {}
+
+  .shelf-header__title {
+    font-family: var(--font-display);
+    font-size: 1.8rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+
+  .shelf-header__subtitle {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+
+  /* Stats row */
+  .shelf-stats {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .shelf-stat {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 22px;
+    text-align: center;
+    min-width: 110px;
+    transition: border-color var(--transition);
+  }
+
+  .shelf-stat:hover { border-color: var(--border-active); }
+
+  .shelf-stat__num {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+
+  .shelf-stat__num--reading  { color: var(--accent); }
+  .shelf-stat__num--saved    { color: var(--warning); }
+  .shelf-stat__num--finished { color: var(--success); }
+
+  .shelf-stat__label {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-top: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  /* ============================================================
+     TABS
+  ============================================================ */
+  .shelf-tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 28px;
+  }
+
+  .shelf-tab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 22px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    cursor: pointer;
+    transition: all var(--transition);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .shelf-tab:hover { color: var(--text-primary); }
+
+  .shelf-tab.active--reading {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .shelf-tab.active--saved {
+    color: var(--warning);
+    border-bottom-color: var(--warning);
+  }
+
+  .shelf-tab.active--finished {
+    color: var(--success);
+    border-bottom-color: var(--success);
+  }
+
+  .shelf-tab__count {
+    padding: 2px 8px;
+    border-radius: 100px;
+    font-size: 0.72rem;
+    background: var(--bg-elevated);
+    color: var(--text-muted);
+  }
+
+  .shelf-tab.active--reading  .shelf-tab__count { background: var(--accent-glow);  color: var(--accent); }
+  .shelf-tab.active--saved    .shelf-tab__count { background: #2a1e0d; color: var(--warning); }
+  .shelf-tab.active--finished .shelf-tab__count { background: #0d2a1e; color: var(--success); }
+
+  /* ============================================================
+     BOOKS GRID
+  ============================================================ */
+  .shelf-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 22px;
+  }
+
+  .shelf-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    transition: all 0.25s ease;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .shelf-card:hover {
+    border-color: var(--border-active);
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-md);
+  }
+
+  /* Cover */
+  .shelf-card__cover-wrap {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .shelf-card__cover {
+    width: 100%;
+    aspect-ratio: 2/3;
+    object-fit: cover;
+    background: var(--bg-elevated);
+    display: block;
+    transition: transform 0.4s ease;
+  }
+
+  .shelf-card:hover .shelf-card__cover { transform: scale(1.04); }
+
+  .shelf-card__overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, #000000dd 0%, transparent 55%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 14px;
+    gap: 8px;
+  }
+
+  .shelf-card:hover .shelf-card__overlay { opacity: 1; }
+
+  .shelf-overlay__btn {
+    width: 100%;
+    padding: 8px;
+    border-radius: var(--radius-sm);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-align: center;
+    border: none;
+    cursor: pointer;
+    transition: all var(--transition);
+    text-decoration: none;
+    display: block;
+  }
+
+  .shelf-overlay__btn--view {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .shelf-overlay__btn--view:hover { background: var(--accent-hover); }
+
+  .shelf-overlay__btn--remove {
+    background: #ffffff15;
+    color: #fff;
+    backdrop-filter: blur(4px);
+  }
+
+  .shelf-overlay__btn--remove:hover { background: #f8717130; color: var(--danger); }
+
+  /* Status badge on cover */
+  .shelf-card__status-badge {
+    position: absolute;
+    top: 8px; left: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 4px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    backdrop-filter: blur(8px);
+    letter-spacing: 0.03em;
+  }
+
+  .shelf-card__status-badge--reading  { background: #4f8ef7cc; color: #fff; }
+  .shelf-card__status-badge--saved    { background: #fbbf24cc; color: #000; }
+  .shelf-card__status-badge--finished { background: #34d399cc; color: #000; }
+
+  /* Progress bar (только для reading) */
+  .shelf-card__progress {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: #ffffff20;
+  }
+
+  .shelf-card__progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 0 2px 2px 0;
+    transition: width 0.4s ease;
+  }
+
+  /* Body */
+  .shelf-card__body {
+    padding: 12px 14px 14px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .shelf-card__category {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 5px;
+  }
+
+  .shelf-card__title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text-primary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 6px;
+    flex: 1;
+  }
+
+  .shelf-card__author {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Progress info (reading) */
+  .shelf-card__progress-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .shelf-card__progress-text {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .shelf-card__progress-pct {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .shelf-card__progress-bar {
+    height: 4px;
+    background: var(--bg-elevated);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .shelf-card__progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(to right, var(--accent), #7b61ff);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  /* Update progress button */
+  .shelf-card__update-progress {
+    margin-top: 10px;
+    width: 100%;
+    padding: 7px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .shelf-card__update-progress:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-glow);
+  }
+
+  /* Finished date */
+  .shelf-card__finished-date {
+    font-size: 0.72rem;
+    color: var(--success);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 6px;
+  }
+
+  /* ============================================================
+     EMPTY STATE
+  ============================================================ */
+  .shelf-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 80px 20px;
+  }
+
+  .shelf-empty__icon { font-size: 4rem; margin-bottom: 16px; opacity: 0.25; }
+
+  .shelf-empty__title {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+
+  .shelf-empty__text {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    margin-bottom: 28px;
+    line-height: 1.6;
+  }
+
+  /* ============================================================
+     PROGRESS MODAL
+  ============================================================ */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: #000000aa;
+    backdrop-filter: blur(4px);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-active);
+    border-radius: var(--radius-xl);
+    padding: 32px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: var(--shadow-lg);
+    transform: translateY(12px);
+    transition: transform 0.2s ease;
+  }
+
+  .modal-overlay.open .modal { transform: translateY(0); }
+
+  .modal__title {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+
+  .modal__subtitle {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-bottom: 24px;
+  }
+
+  .modal__label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .modal__input {
+    width: 100%;
+    height: 46px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 0 16px;
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    outline: none;
+    transition: border-color var(--transition), box-shadow var(--transition);
+    margin-bottom: 20px;
+  }
+
+  .modal__input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  .modal__actions {
+    display: flex;
+    gap: 10px;
+  }
+
+  @media (max-width: 768px) {
+    .shelf-page { padding: 20px 16px 60px; }
+    .shelf-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .shelf-tabs { overflow-x: auto; scrollbar-width: none; }
+    .shelf-tabs::-webkit-scrollbar { display: none; }
+    .shelf-header { flex-direction: column; }
+  }
+
+  @media (max-width: 400px) {
+    .shelf-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="shelf-page">
+
+  <!-- Header -->
+  <div class="shelf-header">
+    <div class="shelf-header__left">
+      <h1 class="shelf-header__title">
+        <i class="fa-solid fa-bookmark" style="color:var(--accent)"></i>
+        Моя полка
+      </h1>
+      <p class="shelf-header__subtitle">Твоя личная библиотека книг</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="shelf-stats">
+      <div class="shelf-stat">
+        <div class="shelf-stat__num shelf-stat__num--reading">{{ count_reading }}</div>
+        <div class="shelf-stat__label">Читаю</div>
+      </div>
+      <div class="shelf-stat">
+        <div class="shelf-stat__num shelf-stat__num--saved">{{ count_saved }}</div>
+        <div class="shelf-stat__label">Сохранено</div>
+      </div>
+      <div class="shelf-stat">
+        <div class="shelf-stat__num shelf-stat__num--finished">{{ count_finished }}</div>
+        <div class="shelf-stat__label">Прочитано</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="shelf-tabs">
+    <a
+      href="?tab=reading"
+      class="shelf-tab {% if tab == 'reading' %}active--reading{% endif %}"
+    >
+      <i class="fa-solid fa-book-open"></i> Читаю
+      <span class="shelf-tab__count">{{ count_reading }}</span>
+    </a>
+    <a
+      href="?tab=saved"
+      class="shelf-tab {% if tab == 'saved' %}active--saved{% endif %}"
+    >
+      <i class="fa-solid fa-bookmark"></i> Сохранено
+      <span class="shelf-tab__count">{{ count_saved }}</span>
+    </a>
+    <a
+      href="?tab=finished"
+      class="shelf-tab {% if tab == 'finished' %}active--finished{% endif %}"
+    >
+      <i class="fa-solid fa-circle-check"></i> Прочитано
+      <span class="shelf-tab__count">{{ count_finished }}</span>
+    </a>
+  </div>
+
+  <!-- Books grid -->
+  <div class="shelf-grid">
+    {% for ub in user_books %}
+      <div class="shelf-card">
+
+        <!-- Cover -->
+        <div class="shelf-card__cover-wrap">
+          <img
+            src="{{ ub.book.get_cover }}"
+            alt="{{ ub.book.title }}"
+            class="shelf-card__cover"
+          >
+
+          <!-- Status badge -->
+          <div class="shelf-card__status-badge shelf-card__status-badge--{{ ub.status }}">
+            {% if ub.status == 'reading' %}
+              <i class="fa-solid fa-book-open"></i> Читаю
+            {% elif ub.status == 'saved' %}
+              <i class="fa-solid fa-bookmark"></i> Сохранено
+            {% else %}
+              <i class="fa-solid fa-check"></i> Прочитано
+            {% endif %}
+          </div>
+
+          <!-- Progress bar on cover (only reading) -->
+          {% if ub.status == 'reading' and ub.book.pages %}
+            <div class="shelf-card__progress">
+              <div
+                class="shelf-card__progress-fill"
+                style="width: {{ ub.get_progress_percent }}%"
+              ></div>
+            </div>
+          {% endif %}
+
+          <!-- Overlay actions -->
+          <div class="shelf-card__overlay">
+            <a
+              href="{{ ub.book.get_absolute_url }}"
+              class="shelf-overlay__btn shelf-overlay__btn--view"
+            >
+              <i class="fa-solid fa-eye"></i> Подробнее
+            </a>
+            <button
+              class="shelf-overlay__btn shelf-overlay__btn--remove"
+              onclick="removeBook('{{ ub.book.slug }}', this)"
+            >
+              <i class="fa-solid fa-trash"></i> Удалить
+            </button>
+          </div>
+        </div>
+
+        <!-- Body -->
+        <div class="shelf-card__body">
+          {% if ub.book.category %}
+            <div class="shelf-card__category">
+              {{ ub.book.category.icon }} {{ ub.book.category.name }}
+            </div>
+          {% endif %}
+
+          <div class="shelf-card__title">{{ ub.book.title }}</div>
+          <div class="shelf-card__author">{{ ub.book.author.name|default:"—" }}</div>
+
+          <!-- Progress info (reading) -->
+          {% if ub.status == 'reading' %}
+            {% if ub.book.pages %}
+              <div class="shelf-card__progress-info">
+                <span class="shelf-card__progress-text">
+                  {{ ub.current_page }} / {{ ub.book.pages }} стр.
+                </span>
+                <span class="shelf-card__progress-pct">
+                  {{ ub.get_progress_percent }}%
+                </span>
+              </div>
+              <div class="shelf-card__progress-bar">
+                <div
+                  class="shelf-card__progress-bar-fill"
+                  style="width: {{ ub.get_progress_percent }}%"
+                ></div>
+              </div>
+            {% endif %}
+
+            <button
+              class="shelf-card__update-progress"
+              onclick="openProgressModal('{{ ub.book.slug }}', '{{ ub.book.title }}', {{ ub.current_page }}, {{ ub.book.pages|default:0 }})"
+            >
+              <i class="fa-solid fa-pen"></i> Обновить прогресс
+            </button>
+          {% endif %}
+
+          <!-- Finished date -->
+          {% if ub.status == 'finished' and ub.finished_at %}
+            <div class="shelf-card__finished-date">
+              <i class="fa-solid fa-circle-check"></i>
+              Прочитано {{ ub.finished_at|date:"d M Y" }}
+            </div>
+          {% endif %}
+        </div>
+
+      </div>
+    {% empty %}
+      <div class="shelf-empty">
+        {% if tab == 'reading' %}
+          <div class="shelf-empty__icon">📖</div>
+          <div class="shelf-empty__title">Ты ничего не читаешь</div>
+          <p class="shelf-empty__text">
+            Найди интересную книгу и начни читать прямо сейчас
+          </p>
+        {% elif tab == 'saved' %}
+          <div class="shelf-empty__icon">🔖</div>
+          <div class="shelf-empty__title">Нет сохранённых книг</div>
+          <p class="shelf-empty__text">
+            Сохраняй книги которые хочешь прочитать позже
+          </p>
+        {% else %}
+          <div class="shelf-empty__icon">🏆</div>
+          <div class="shelf-empty__title">Ещё нет прочитанных книг</div>
+          <p class="shelf-empty__text">
+            Дочитай книгу до конца и она появится здесь
+          </p>
+        {% endif %}
+        <a href="{% url 'books:books_list' %}" class="btn btn-primary">
+          <i class="fa-solid fa-book"></i> Найти книги
+        </a>
+      </div>
+    {% endfor %}
+  </div>
+
+</div>
+
+<!-- PROGRESS MODAL -->
+<div class="modal-overlay" id="progressModal">
+  <div class="modal">
+    <div class="modal__title" id="modalBookTitle">Обновить прогресс</div>
+    <div class="modal__subtitle" id="modalBookPages"></div>
+
+    <label class="modal__label">Текущая страница</label>
+    <input
+      type="number"
+      class="modal__input"
+      id="modalPageInput"
+      min="0"
+      placeholder="Введи номер страницы"
+    >
+
+    <div class="modal__actions">
+      <button class="btn btn-primary" style="flex:1" onclick="saveProgress()">
+        <i class="fa-solid fa-check"></i> Сохранить
+      </button>
+      <button class="btn btn-ghost" onclick="closeProgressModal()">
+        Отмена
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  let activeBookSlug = null;
+
+  // Открыть модал прогресса
+  function openProgressModal(slug, title, currentPage, totalPages) {
+    activeBookSlug = slug;
+    document.getElementById('modalBookTitle').textContent = title;
+    document.getElementById('modalBookPages').textContent =
+      totalPages ? `Всего страниц: ${totalPages}` : '';
+    document.getElementById('modalPageInput').value = currentPage;
+    document.getElementById('modalPageInput').max = totalPages || 99999;
+    document.getElementById('progressModal').classList.add('open');
+  }
+
+  function closeProgressModal() {
+    document.getElementById('progressModal').classList.remove('open');
+    activeBookSlug = null;
+  }
+
+  // Закрыть по клику на фон
+  document.getElementById('progressModal').addEventListener('click', function(e) {
+    if (e.target === this) closeProgressModal();
+  });
+
+  // Сохранить прогресс
+  function saveProgress() {
+    if (!activeBookSlug) return;
+
+    const page = parseInt(document.getElementById('modalPageInput').value) || 0;
+
+    fetch('{% url "library:library_progress" %}', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token }}',
+      },
+      body: JSON.stringify({ book_slug: activeBookSlug, current_page: page }),
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) {
+        closeProgressModal();
+        window.location.reload();
+      }
+    })
+    .catch(err => console.error(err));
+  }
+
+  // Удалить книгу с полки
+  function removeBook(slug, btn) {
+    if (!confirm('Удалить книгу с полки?')) return;
+
+    fetch('{% url "library:library_remove" %}', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token }}',
+      },
+      body: JSON.stringify({ book_slug: slug }),
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) {
+        // Удаляем карточку из DOM без перезагрузки
+        const card = btn.closest('.shelf-card');
+        card.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+        card.style.opacity = '0';
+        card.style.transform = 'scale(0.95)';
+        setTimeout(() => {
+          card.remove();
+          // Обновляем счётчики на странице
+          window.location.reload();
+        }, 300);
+      }
+    })
+    .catch(err => console.error(err));
+  }
+
+  // Enter в модале
+  document.getElementById('modalPageInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') saveProgress();
+  });
+</script>
+{% endblock %}
