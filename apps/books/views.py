@@ -59,10 +59,29 @@ def books_list_view(request):
 def book_detail_view(request, slug):
     book = get_object_or_404(Book, slug=slug, is_published=True)
 
-    # Увеличиваем счётчик просмотров
-    Book.objects.filter(pk=book.pk).update(views_count=book.views_count + 1)
+    # Создаём просмотр только один раз
+    from apps.library.models import BookView
 
-    # Похожие книги (та же категория)
+    if not request.session.session_key:
+        request.session.create()
+
+    if request.user.is_authenticated:
+        view, created = BookView.objects.get_or_create(
+            book=book,
+            user=request.user,
+        )
+    else:
+        view, created = BookView.objects.get_or_create(
+            book=book,
+            session_key=request.session.session_key,
+        )
+
+    # Увеличиваем счётчик только если это новый просмотр
+    if created:
+        book.views_count += 1
+        book.save(update_fields=['views_count'])
+
+    # Похожие книги
     related_books = Book.objects.filter(
         category=book.category,
         is_published=True
@@ -70,9 +89,15 @@ def book_detail_view(request, slug):
 
     # Статус книги у текущего пользователя
     user_book_status = None
+
     if request.user.is_authenticated:
         from apps.library.models import UserBook
-        user_book = UserBook.objects.filter(user=request.user, book=book).first()
+
+        user_book = UserBook.objects.filter(
+            user=request.user,
+            book=book
+        ).first()
+
         if user_book:
             user_book_status = user_book.status
 
@@ -81,6 +106,7 @@ def book_detail_view(request, slug):
         'related_books': related_books,
         'user_book_status': user_book_status,
     }
+
     return render(request, 'books/detail.html', context)
 
 
