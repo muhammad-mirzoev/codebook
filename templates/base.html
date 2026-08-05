@@ -53,7 +53,7 @@
           <i class="fa-solid fa-book"></i> Книги
         </a>
         {% if user.is_authenticated %}
-        <a href="" class="navbar__nav-link {% block nav_shelf %}{% endblock %}">
+        <a href="{% url 'library:shelf' %}" class="navbar__nav-link {% block nav_shelf %}{% endblock %}">
           <i class="fa-solid fa-bookmark"></i> Полка
         </a>
         {% endif %}
@@ -78,7 +78,7 @@
             <a href="{% url 'users:profile' username=user.username %}" class="dropdown__item">
               <i class="fa-solid fa-user"></i> Мой профиль
             </a>
-            <a href="" class="dropdown__item">
+            <a href="{% url 'library:shelf' %}" class="dropdown__item">
               <i class="fa-solid fa-bookmark"></i> Моя полка
             </a>
             <div class="dropdown__divider"></div>
@@ -180,7 +180,7 @@
     <a href="{% url 'books:home' %}" class="mobile-menu__link"><i class="fa-solid fa-house"></i> Главная</a>
     <a href="{% url 'books:books_list' %}" class="mobile-menu__link"><i class="fa-solid fa-book"></i> Книги</a>
     {% if user.is_authenticated %}
-      <a href="" class="mobile-menu__link"><i class="fa-solid fa-bookmark"></i> Полка</a>
+      <a href="{% url 'library:shelf' %}" class="mobile-menu__link"><i class="fa-solid fa-bookmark"></i> Полка</a>
       <a href="{% url 'users:profile' username=user.username %}" class="mobile-menu__link"><i class="fa-solid fa-user"></i> Профиль</a>
     {% endif %}
     <div class="mobile-menu__divider"></div>
@@ -238,7 +238,7 @@
         <div class="footer__links">
           {% if user.is_authenticated %}
             <a href="{% url 'users:profile' username=user.username %}" class="footer__link">Мой профиль</a>
-            <a href="" class="footer__link">Моя полка</a>
+            <a href="{% url 'library:shelf' %}" class="footer__link">Моя полка</a>
             <a href="{% url 'users:profile_edit' %}" class="footer__link">Настройки</a>
           {% else %}
             <a href="{% url 'users:register' %}" class="footer__link">Регистрация</a>
