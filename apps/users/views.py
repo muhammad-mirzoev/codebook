@@ -9,6 +9,7 @@ from .forms import (
     RegisterForm, LoginForm, ProfileEditForm,
     AvatarForm, CoverForm, PrivacyForm
 )
+from apps.library.models import UserBook
 
 
 # --- Регистрация ---
@@ -67,13 +68,35 @@ def profile_view(request, username):
 
     # если профиль закрытый и смотрит не владелец
     if not profile_user.is_profile_public and request.user != profile_user:
-        return render(request, 'users/private_profile.html', {'profile_user': profile_user})
+        return render(request, 'users/private_profile.html', {
+            'profile_user': profile_user
+        })
 
-    # книги пользователя (подключим когда будет apps/library)
+    tab = request.GET.get('tab', 'reading')
+
+    user_books = UserBook.objects.filter(
+        user=profile_user
+    ).select_related(
+        'book',
+        'book__category'
+    )
+
+    if tab == 'reading':
+        user_books = user_books.filter(status='reading')
+
+    elif tab == 'saved':
+        user_books = user_books.filter(status='saved')
+
+    elif tab == 'finished':
+        user_books = user_books.filter(status='finished')
+
     context = {
         'profile_user': profile_user,
+        'user_books': user_books,
+        'tab': tab,
         'is_owner': request.user == profile_user,
     }
+
     return render(request, 'users/profile.html', context)
 
 
